@@ -13,7 +13,7 @@
 #   ./build-chromiumos-image.sh [--board BOARD] [--release RELEASE] [--output DIR]
 #
 # Boards:
-#   reven         amd64 generic (default) — from sebanc/chromiumos-stage3 releases
+#   reven         amd64 generic (default) — from Interested-Deving-1896/chromiumos-stage3 releases
 #   arm64-generic arm64 generic           — from this project's CI releases
 #
 # Examples:
