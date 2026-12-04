@@ -1,0 +1,24 @@
+name: Validate ChromiumOS reven consumer integration
+on:
+  pull_request:
+    paths:
+      - 'unified-image-server/manifests/bin/build-chromiumos-image.sh'
+      - 'tests/chromiumos-reven-consumer-e2e.sh'
+      - '.github/workflows/chromiumos-reven-consumer-e2e.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'unified-image-server/manifests/bin/build-chromiumos-image.sh'
+      - 'tests/chromiumos-reven-consumer-e2e.sh'
+      - '.github/workflows/chromiumos-reven-consumer-e2e.yml'
+permissions:
+  contents: read
+jobs:
+  reven-consumer-e2e:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate shell syntax
+        run: bash -n unified-image-server/manifests/bin/build-chromiumos-image.sh tests/chromiumos-reven-consumer-e2e.sh
+      - name: Exercise release resolution and Incus packaging with fixture archive
+        run: bash tests/chromiumos-reven-consumer-e2e.sh
