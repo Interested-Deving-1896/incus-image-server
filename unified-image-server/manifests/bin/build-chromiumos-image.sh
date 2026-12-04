@@ -25,6 +25,7 @@ set -Eeuo pipefail
 
 BOARD="${BOARD:-reven}"
 RELEASE="${RELEASE:-R146}"
+RELEASE_EXPLICIT=0
 OUTPUT_DIR="${OUTPUT_DIR:-.}"
 WORK_DIR="$(mktemp -d)"
 trap 'rm -rf "${WORK_DIR}"' EXIT
@@ -41,7 +42,7 @@ ARCH_OVERRIDE=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --board)   BOARD="$2";         shift 2 ;;
-    --release) RELEASE="$2";       shift 2 ;;
+    --release) RELEASE="$2"; RELEASE_EXPLICIT=1; shift 2 ;;
     --output)  OUTPUT_DIR="$2";    shift 2 ;;
     --repo)    STAGE3_REPO="$2";   shift 2 ;;
     --arch)    ARCH_OVERRIDE="$2"; shift 2 ;;
@@ -107,6 +108,17 @@ else
     exit 1
   fi
 fi
+
+# The canonical fork encodes its actual ChromiumOS release in the asset name.
+# Use that value by default so Incus metadata cannot silently mislabel the image.
+if [[ "${BOARD}" == "reven" && "${RELEASE_EXPLICIT}" -eq 0 ]]; then
+  ASSET_NAME="$(basename "${TARBALL_URL%%\?*}")"
+  ASSET_RELEASE="$(printf '%s' "${ASSET_NAME}" | sed -nE 's/.*-r([0-9]+)-[0-9]{8}\.tar\.xz$/R\1/p')"
+  if [[ -n "${ASSET_RELEASE}" ]]; then
+    RELEASE="${ASSET_RELEASE}"
+  fi
+fi
+IMAGE_NAME="chromiumos-${BOARD}-${RELEASE}-${SERIAL}"
 
 echo "==> ChromiumOS stage3 → Incus image"
 echo "    Board:   ${BOARD}"
