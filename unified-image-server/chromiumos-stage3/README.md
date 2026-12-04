@@ -1,8 +1,14 @@
 # chromiumos-stage3
 
-Arch-agnostic ChromiumOS stage3 builder. Derived from
-[sebanc/chromiumos-stage3](https://github.com/sebanc/chromiumos-stage3) (amd64)
-and extended to arm64 via [openFyde](https://github.com/openFyde) overlays.
+Arch-agnostic ChromiumOS stage3 builder integrated with Incus Image Server.
+
+The canonical project origin is
+[Interested-Deving-1896/chromiumos-stage3](https://github.com/Interested-Deving-1896/chromiumos-stage3),
+a fork of [sebanc/chromiumos-stage3](https://github.com/sebanc/chromiumos-stage3).
+This Incus component preserves the server integration's multi-board extensions,
+including arm64 support through [openFyde](https://github.com/openFyde) overlays.
+Keep this integration aligned with the Interested-Deving-1896 fork; do not use
+sebanc directly as the configured backend repository.
 
 ## Boards
 
@@ -53,8 +59,12 @@ sudo ./build.sh --board arm64-generic --output /mnt/storage
 
 `chromiumos-stage3-<board>-<release>.tar.xz` in the output directory.
 
-Pre-built tarballs for `reven` and `arm64-generic` are published via GitHub
-Actions on every ChromiumOS release branch (weekly schedule).
+Pre-built artifacts consumed by the Incus image wrapper must be published by
+the canonical fork using the expected board-specific `.tar.xz` asset naming
+(`chromiumos-stage3-<board>-*.tar.xz`). The fork currently has no GitHub
+releases, so the external `reven` artifact download remains unavailable
+until a compatible release is published. The local Incus workflow can still
+build from this repository's integrated component.
 
 ## Adding a new board
 
