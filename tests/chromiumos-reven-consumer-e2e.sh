@@ -55,7 +55,7 @@ grep -q '^  release: "R144"$' <<<"${METADATA}"
 grep -q '^  board: "reven"$' <<<"${METADATA}"
 (
   cd "${IMAGE_DIR}"
-  sha256sum --check rootfs.tar.xz.sha256
-  sha256sum --check metadata.tar.xz.sha256
+  [[ "$(sha256sum rootfs.tar.xz | awk '{print $1}')" == "$(cat rootfs.tar.xz.sha256)" ]]
+  [[ "$(sha256sum metadata.tar.xz | awk '{print $1}')" == "$(cat metadata.tar.xz.sha256)" ]]
 )
 echo "PASS: fork release resolution, R144 inference, extraction, stripping, Incus packaging, metadata, and checksums"
