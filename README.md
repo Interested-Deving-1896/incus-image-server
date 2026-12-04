@@ -106,6 +106,7 @@ Original project — unified simplestreams image server for LXC/LXD/Incus with m
 |--------|------|-----------------|
 | [lxc/incus](https://github.com/lxc/incus) | GitHub | ✅ |
 | [lxc/distrobuilder](https://github.com/lxc/distrobuilder) | GitHub | ✅ |
+| [sebanc/chromiumos-stage3](https://github.com/sebanc/chromiumos-stage3) via [Interested-Deving-1896/chromiumos-stage3](https://github.com/Interested-Deving-1896/chromiumos-stage3) | GitHub | ✅ |
 <!-- AI:end:origins -->
 
 ## Resources

@@ -13,7 +13,7 @@
 #   ./build-chromiumos-image.sh [--board BOARD] [--release RELEASE] [--output DIR]
 #
 # Boards:
-#   reven         amd64 generic (default) — from sebanc/chromiumos-stage3 releases
+#   reven         amd64 generic (default) — from Interested-Deving-1896/chromiumos-stage3 releases
 #   arm64-generic arm64 generic           — from this project's CI releases
 #
 # Examples:
@@ -25,23 +25,24 @@ set -Eeuo pipefail
 
 BOARD="${BOARD:-reven}"
 RELEASE="${RELEASE:-R146}"
+RELEASE_EXPLICIT=0
 OUTPUT_DIR="${OUTPUT_DIR:-.}"
 WORK_DIR="$(mktemp -d)"
 trap 'rm -rf "${WORK_DIR}"' EXIT
 
 # GitHub repos publishing pre-built stage3 tarballs
 STAGE3_REPO="${STAGE3_REPO:-}"  # override for self-hosted releases
-STAGE3_GITHUB_REPO="sebanc/chromiumos-stage3"
+STAGE3_GITHUB_REPO="${STAGE3_GITHUB_REPO:-Interested-Deving-1896/chromiumos-stage3}"
 # This project's own releases publish arm64 stage3 tarballs built by
 # chromiumos-stage3/.github/workflows/build.yml
-THIS_GITHUB_REPO="${THIS_GITHUB_REPO:-OSPF1896/incus-image-server}"
+THIS_GITHUB_REPO="${THIS_GITHUB_REPO:-Interested-Deving-1896/incus-image-server}"
 
 ARCH_OVERRIDE=""
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --board)   BOARD="$2";         shift 2 ;;
-    --release) RELEASE="$2";       shift 2 ;;
+    --release) RELEASE="$2"; RELEASE_EXPLICIT=1; shift 2 ;;
     --output)  OUTPUT_DIR="$2";    shift 2 ;;
     --repo)    STAGE3_REPO="$2";   shift 2 ;;
     --arch)    ARCH_OVERRIDE="$2"; shift 2 ;;
@@ -86,7 +87,7 @@ if [[ -n "${STAGE3_REPO}" ]]; then
   # Direct URL override (e.g. self-hosted or local file)
   TARBALL_URL="${STAGE3_REPO}/chromiumos-stage3-${BOARD}-${RELEASE}.tar.xz"
 elif [[ "${BOARD}" == "reven" ]]; then
-  # sebanc/chromiumos-stage3 publishes reven (amd64) releases
+  # The canonical Interested-Deving-1896 fork is the reven (amd64) artifact source.
   TARBALL_URL="$(_resolve_tarball_from_github "${STAGE3_GITHUB_REPO}" "${BOARD}")"
   if [[ -z "${TARBALL_URL}" ]]; then
     echo "ERROR: Could not find a reven tarball in ${STAGE3_GITHUB_REPO} releases"
@@ -107,6 +108,17 @@ else
     exit 1
   fi
 fi
+
+# The canonical fork encodes its actual ChromiumOS release in the asset name.
+# Use that value by default so Incus metadata cannot silently mislabel the image.
+if [[ "${BOARD}" == "reven" && "${RELEASE_EXPLICIT}" -eq 0 ]]; then
+  ASSET_NAME="$(basename "${TARBALL_URL%%\?*}")"
+  ASSET_RELEASE="$(printf '%s' "${ASSET_NAME}" | sed -nE 's/.*-r([0-9]+)-[0-9]{8}\.tar\.xz$/R\1/p')"
+  if [[ -n "${ASSET_RELEASE}" ]]; then
+    RELEASE="${ASSET_RELEASE}"
+  fi
+fi
+IMAGE_NAME="chromiumos-${BOARD}-${RELEASE}-${SERIAL}"
 
 echo "==> ChromiumOS stage3 → Incus image"
 echo "    Board:   ${BOARD}"
