@@ -31,10 +31,10 @@ trap 'rm -rf "${WORK_DIR}"' EXIT
 
 # GitHub repos publishing pre-built stage3 tarballs
 STAGE3_REPO="${STAGE3_REPO:-}"  # override for self-hosted releases
-STAGE3_GITHUB_REPO="sebanc/chromiumos-stage3"
+STAGE3_GITHUB_REPO="${STAGE3_GITHUB_REPO:-Interested-Deving-1896/chromiumos-stage3}"
 # This project's own releases publish arm64 stage3 tarballs built by
 # chromiumos-stage3/.github/workflows/build.yml
-THIS_GITHUB_REPO="${THIS_GITHUB_REPO:-OSPF1896/incus-image-server}"
+THIS_GITHUB_REPO="${THIS_GITHUB_REPO:-Interested-Deving-1896/incus-image-server}"
 
 ARCH_OVERRIDE=""
 
@@ -86,7 +86,7 @@ if [[ -n "${STAGE3_REPO}" ]]; then
   # Direct URL override (e.g. self-hosted or local file)
   TARBALL_URL="${STAGE3_REPO}/chromiumos-stage3-${BOARD}-${RELEASE}.tar.xz"
 elif [[ "${BOARD}" == "reven" ]]; then
-  # sebanc/chromiumos-stage3 publishes reven (amd64) releases
+  # The canonical Interested-Deving-1896 fork is the reven (amd64) artifact source.
   TARBALL_URL="$(_resolve_tarball_from_github "${STAGE3_GITHUB_REPO}" "${BOARD}")"
   if [[ -z "${TARBALL_URL}" ]]; then
     echo "ERROR: Could not find a reven tarball in ${STAGE3_GITHUB_REPO} releases"
