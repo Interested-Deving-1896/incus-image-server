@@ -2,7 +2,7 @@
 # End-to-end fixture test for the ChromiumOS reven -> Incus image wrapper.
 set -Eeuo pipefail
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BUILDER="${ROOT}/unified-image-server/manifests/bin/build-chromiumos-image.sh"
 TMP="$(mktemp -d)"
 trap 'rm -rf "${TMP}"' EXIT
