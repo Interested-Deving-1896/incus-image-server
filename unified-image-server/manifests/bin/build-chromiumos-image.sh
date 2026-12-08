@@ -32,6 +32,7 @@ trap 'rm -rf "${WORK_DIR}"' EXIT
 
 # GitHub repos publishing pre-built stage3 tarballs
 STAGE3_REPO="${STAGE3_REPO:-}"  # override for self-hosted releases
+STAGE3_TARBALL_URL="${STAGE3_TARBALL_URL:-}"  # exact pre-resolved asset URL (or file:// URL)
 STAGE3_GITHUB_REPO="${STAGE3_GITHUB_REPO:-Interested-Deving-1896/chromiumos-stage3}"
 # This project's own releases publish arm64 stage3 tarballs built by
 # chromiumos-stage3/.github/workflows/build.yml
@@ -88,7 +89,10 @@ print('')
 "
 }
 
-if [[ -n "${STAGE3_REPO}" ]]; then
+if [[ -n "${STAGE3_TARBALL_URL}" ]]; then
+  # Exact asset override; useful for pinned, checksum-verified CI consumption.
+  TARBALL_URL="${STAGE3_TARBALL_URL}"
+elif [[ -n "${STAGE3_REPO}" ]]; then
   # Direct URL override (e.g. self-hosted releases)
   TARBALL_URL="${STAGE3_REPO}/chromiumos-stage3-${BOARD}-${RELEASE}.tar.xz"
 elif [[ "${BOARD}" == "reven" ]]; then
