@@ -69,22 +69,27 @@ IMAGE_NAME="chromiumos-${BOARD}-${RELEASE}-${SERIAL}"
 _resolve_tarball_from_github() {
   local repo="$1"
   local board="$2"
-  curl -fsSL "https://api.github.com/repos/${repo}/releases/latest" \
+  # Do not rely on /releases/latest: another newer release may omit this
+  # board's artifact (for example, a generic gzip-only release). Scan the
+  # newest published releases and choose the newest compatible .tar.xz asset.
+  curl -fsSL "https://api.github.com/repos/${repo}/releases?per_page=100" \
     | python3 -c "
 import json, sys
-data = json.load(sys.stdin)
+releases = json.load(sys.stdin)
 needle = 'chromiumos-stage3-${board}'
-assets = [
-    a['browser_download_url']
-    for a in data.get('assets', [])
-    if a['name'].endswith('.tar.xz') and needle in a['name']
-]
-print(assets[0] if assets else '')
+for release in releases:
+    for asset in release.get('assets', []):
+        name = asset.get('name', '')
+        url = asset.get('browser_download_url', '')
+        if needle in name and name.endswith('.tar.xz') and url:
+            print(url)
+            raise SystemExit(0)
+print('')
 "
 }
 
 if [[ -n "${STAGE3_REPO}" ]]; then
-  # Direct URL override (e.g. self-hosted or local file)
+  # Direct URL override (e.g. self-hosted releases)
   TARBALL_URL="${STAGE3_REPO}/chromiumos-stage3-${BOARD}-${RELEASE}.tar.xz"
 elif [[ "${BOARD}" == "reven" ]]; then
   # The canonical Interested-Deving-1896 fork is the reven (amd64) artifact source.
