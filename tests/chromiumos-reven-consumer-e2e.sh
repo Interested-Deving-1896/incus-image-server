@@ -17,8 +17,19 @@ cat > "${TMP}/bin/curl" <<'CURL'
 set -Eeuo pipefail
 args=("$@")
 joined="$*"
-if [[ "${joined}" == *"api.github.com/repos/"*"/releases/latest"* ]]; then
-  printf '{"assets":[{"name":"chromiumos-stage3-reven-r144-20261204.tar.xz","browser_download_url":"file://%s"}]}\n' "${FIXTURE}"
+if [[ "${joined}" == *"api.github.com/repos/"*"/releases?per_page=100"* ]]; then
+  # Regression fixture: the newest release has no xz asset; resolver must
+  # continue to the next release and find the newest compatible reven asset.
+  python3 - "${FIXTURE}" <<'PY'
+import json, sys
+fixture = sys.argv[1]
+print(json.dumps([
+    {"assets": [{"name": "chromiumos_stage3_r144_20261208.tar.gz",
+                 "browser_download_url": "https://example.invalid/newest.tar.gz"}]},
+    {"assets": [{"name": "chromiumos-stage3-reven-r144-20261207.tar.xz",
+                 "browser_download_url": "file://" + fixture}]}
+]))
+PY
   exit 0
 fi
 destination=""
@@ -58,4 +69,4 @@ grep -q '^  board: "reven"$' <<<"${METADATA}"
   [[ "$(sha256sum rootfs.tar.xz | awk '{print $1}')" == "$(cat rootfs.tar.xz.sha256)" ]]
   [[ "$(sha256sum metadata.tar.xz | awk '{print $1}')" == "$(cat metadata.tar.xz.sha256)" ]]
 )
-echo "PASS: fork release resolution, R144 inference, extraction, stripping, Incus packaging, metadata, and checksums"
+echo "PASS: newest compatible release resolution, R144 inference, extraction, stripping, Incus packaging, metadata, and checksums"
