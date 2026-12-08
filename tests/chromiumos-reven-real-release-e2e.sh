@@ -13,7 +13,7 @@ mkdir -p "${WORK}"
 trap 'rm -rf "${WORK}"' EXIT
 
 RELEASES="${WORK}/releases.json"
-curl -fsSL "https://api.github.com/repos/${REPO}/releases?per_page=100" -o "${RELEASES}"
+curl -fsSL -H "Accept: application/vnd.github+json" -H "Authorization: Bearer ${GH_TOKEN:?GH_TOKEN is required for release API access}" "https://api.github.com/repos/${REPO}/releases?per_page=100" -o "${RELEASES}"
 
 mapfile -t ASSET < <(python3 - "${RELEASES}" <<'PY'
 import json
@@ -45,7 +45,7 @@ EXPECTED_SHA256="${ASSET[2]}"
 ARCHIVE="${WORK}/${ASSET_NAME}"
 
 echo "==> Downloading real release asset: ${ASSET_NAME}"
-curl -fL --retry 3 --retry-delay 2 "${ASSET_URL}" -o "${ARCHIVE}"
+curl -fL --retry 3 --retry-delay 2 -H "Authorization: Bearer ${GH_TOKEN:?GH_TOKEN is required for release asset access}" "${ASSET_URL}" -o "${ARCHIVE}"
 echo "${EXPECTED_SHA256}  ${ARCHIVE}" | sha256sum --check
 
 OUT="${WORK}/incus-output"
