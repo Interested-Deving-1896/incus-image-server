@@ -163,6 +163,13 @@ for strip_path in \
   rm -rf "${WORK_DIR}/rootfs/${strip_path}"
 done
 
+# Normalize owner-read/traverse bits before repackaging. Stage3 images may
+# contain root-owned service helpers (for example dbus-daemon-launch-helper)
+# whose preserved mode prevents the unprivileged CI/build user from reading
+# them. This changes only owner bits; group/other permissions and executable
+# semantics remain intact in the resulting rootfs archive.
+chmod -R u+rX "${WORK_DIR}/rootfs"
+
 # ── Build rootfs tarball ──────────────────────────────────────────────────────
 echo "==> Building rootfs.tar.xz"
 tar -cJf "${OUTPUT_DIR}/${IMAGE_NAME}/rootfs.tar.xz" \
