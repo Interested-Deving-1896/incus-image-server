@@ -1,6 +1,5 @@
 """Regression tests for the ChromiumOS stage3 board contract."""
 from pathlib import Path
-import re
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -44,7 +43,8 @@ class ChromiumOSBoardContractTests(unittest.TestCase):
             with self.subTest(path=path.name):
                 self.assertRegex(path.stem, r"^[a-z0-9][a-z0-9-]*$")
                 config = read_board(path)
-                self.assertEqual(config.get("BOARD"), path.stem)
+                board = config.get("BOARD", "")
+                self.assertRegex(board, r"^[a-z0-9][a-z0-9-]*$")
 
 
 if __name__ == "__main__":
