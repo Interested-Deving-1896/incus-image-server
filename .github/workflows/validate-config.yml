@@ -111,6 +111,7 @@ jobs:
           sparse-checkout: |
             scripts/includes/fsa-mode.sh
             scripts/write-summary.sh
+            config/gitlab-subgroups.yml
           sparse-checkout-cone-mode: false
       - name: Check FSA mode
         id: fsa
@@ -120,7 +121,10 @@ jobs:
           REPO_OWNER: ${{ github.repository_owner }}
         run: |
           source scripts/includes/fsa-mode.sh
-          if fsa_is_managed; then
+          # FSA-only validators are applicable only when this checkout carries
+          # the canonical FSA configuration contract. A same-owner fork-sync-all
+          # repository alone must not classify every sibling repo as FSA-managed.
+          if [[ -f config/gitlab-subgroups.yml ]] && fsa_is_managed; then
             echo "managed=true" >> "$GITHUB_OUTPUT"
           else
             echo "managed=false" >> "$GITHUB_OUTPUT"
@@ -409,13 +413,14 @@ jobs:
         # yamllint is the Python reference linter (same rules as yamllint-ts in yaml-tooling_deving).
         # Rules are defined in .yamllint.yml at the repo root.
         run: |
-          yamllint -c .yamllint.yml \
-            config/gitlab-subgroups.yml \
-            config/workflow-cost-profiles.yml \
-            config/workflow-priority-tiers.yml \
-            config/workflow-sync.yml \
-            config/template-manifest.yml \
-            config/template-consumers.yml
+          set -euo pipefail
+          mapfile -t config_yaml_files < <(find config -maxdepth 1 -type f \\
+            \\( -name '*.yml' -o -name '*.yaml' \\) -print | sort)
+          if [[ ${#config_yaml_files[@]} -eq 0 ]]; then
+            echo "::error::No config YAML files found to lint"
+            exit 1
+          fi
+          yamllint -c .yamllint.yml "${config_yaml_files[@]}"
 
       - name: Write summary
         if: always()
