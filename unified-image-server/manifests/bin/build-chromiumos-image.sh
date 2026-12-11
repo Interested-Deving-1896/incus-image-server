@@ -13,7 +13,7 @@
 #   ./build-chromiumos-image.sh [--board BOARD] [--release RELEASE] [--output DIR]
 #
 # Boards:
-#   reven         amd64 generic (default) — from sebanc/chromiumos-stage3 releases
+#   reven         amd64 generic (default) — from Interested-Deving-1896/chromiumos-stage3 releases
 #   arm64-generic arm64 generic           — from this project's CI releases
 #
 # Examples:
@@ -25,23 +25,25 @@ set -Eeuo pipefail
 
 BOARD="${BOARD:-reven}"
 RELEASE="${RELEASE:-R146}"
+RELEASE_EXPLICIT=0
 OUTPUT_DIR="${OUTPUT_DIR:-.}"
 WORK_DIR="$(mktemp -d)"
 trap 'rm -rf "${WORK_DIR}"' EXIT
 
 # GitHub repos publishing pre-built stage3 tarballs
 STAGE3_REPO="${STAGE3_REPO:-}"  # override for self-hosted releases
-STAGE3_GITHUB_REPO="sebanc/chromiumos-stage3"
+STAGE3_TARBALL_URL="${STAGE3_TARBALL_URL:-}"  # exact pre-resolved asset URL (or file:// URL)
+STAGE3_GITHUB_REPO="${STAGE3_GITHUB_REPO:-Interested-Deving-1896/chromiumos-stage3}"
 # This project's own releases publish arm64 stage3 tarballs built by
 # chromiumos-stage3/.github/workflows/build.yml
-THIS_GITHUB_REPO="${THIS_GITHUB_REPO:-OSPF1896/incus-image-server}"
+THIS_GITHUB_REPO="${THIS_GITHUB_REPO:-Interested-Deving-1896/incus-image-server}"
 
 ARCH_OVERRIDE=""
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --board)   BOARD="$2";         shift 2 ;;
-    --release) RELEASE="$2";       shift 2 ;;
+    --release) RELEASE="$2"; RELEASE_EXPLICIT=1; shift 2 ;;
     --output)  OUTPUT_DIR="$2";    shift 2 ;;
     --repo)    STAGE3_REPO="$2";   shift 2 ;;
     --arch)    ARCH_OVERRIDE="$2"; shift 2 ;;
@@ -68,25 +70,33 @@ IMAGE_NAME="chromiumos-${BOARD}-${RELEASE}-${SERIAL}"
 _resolve_tarball_from_github() {
   local repo="$1"
   local board="$2"
-  curl -fsSL "https://api.github.com/repos/${repo}/releases/latest" \
+  # Do not rely on /releases/latest: another newer release may omit this
+  # board's artifact (for example, a generic gzip-only release). Scan the
+  # newest published releases and choose the newest compatible .tar.xz asset.
+  curl -fsSL "https://api.github.com/repos/${repo}/releases?per_page=100" \
     | python3 -c "
 import json, sys
-data = json.load(sys.stdin)
+releases = json.load(sys.stdin)
 needle = 'chromiumos-stage3-${board}'
-assets = [
-    a['browser_download_url']
-    for a in data.get('assets', [])
-    if a['name'].endswith('.tar.xz') and needle in a['name']
-]
-print(assets[0] if assets else '')
+for release in releases:
+    for asset in release.get('assets', []):
+        name = asset.get('name', '')
+        url = asset.get('browser_download_url', '')
+        if needle in name and name.endswith('.tar.xz') and url:
+            print(url)
+            raise SystemExit(0)
+print('')
 "
 }
 
-if [[ -n "${STAGE3_REPO}" ]]; then
-  # Direct URL override (e.g. self-hosted or local file)
+if [[ -n "${STAGE3_TARBALL_URL}" ]]; then
+  # Exact asset override; useful for pinned, checksum-verified CI consumption.
+  TARBALL_URL="${STAGE3_TARBALL_URL}"
+elif [[ -n "${STAGE3_REPO}" ]]; then
+  # Direct URL override (e.g. self-hosted releases)
   TARBALL_URL="${STAGE3_REPO}/chromiumos-stage3-${BOARD}-${RELEASE}.tar.xz"
 elif [[ "${BOARD}" == "reven" ]]; then
-  # sebanc/chromiumos-stage3 publishes reven (amd64) releases
+  # The canonical Interested-Deving-1896 fork is the reven (amd64) artifact source.
   TARBALL_URL="$(_resolve_tarball_from_github "${STAGE3_GITHUB_REPO}" "${BOARD}")"
   if [[ -z "${TARBALL_URL}" ]]; then
     echo "ERROR: Could not find a reven tarball in ${STAGE3_GITHUB_REPO} releases"
@@ -107,6 +117,17 @@ else
     exit 1
   fi
 fi
+
+# The canonical fork encodes its actual ChromiumOS release in the asset name.
+# Use that value by default so Incus metadata cannot silently mislabel the image.
+if [[ "${BOARD}" == "reven" && "${RELEASE_EXPLICIT}" -eq 0 ]]; then
+  ASSET_NAME="$(basename "${TARBALL_URL%%\?*}")"
+  ASSET_RELEASE="$(printf '%s' "${ASSET_NAME}" | sed -nE 's/.*-r([0-9]+)-[0-9]{8}\.tar\.xz$/R\1/p')"
+  if [[ -n "${ASSET_RELEASE}" ]]; then
+    RELEASE="${ASSET_RELEASE}"
+  fi
+fi
+IMAGE_NAME="chromiumos-${BOARD}-${RELEASE}-${SERIAL}"
 
 echo "==> ChromiumOS stage3 → Incus image"
 echo "    Board:   ${BOARD}"
@@ -141,6 +162,13 @@ for strip_path in \
   mnt/host; do
   rm -rf "${WORK_DIR}/rootfs/${strip_path}"
 done
+
+# Normalize owner-read/traverse bits before repackaging. Stage3 images may
+# contain root-owned service helpers (for example dbus-daemon-launch-helper)
+# whose preserved mode prevents the unprivileged CI/build user from reading
+# them. This changes only owner bits; group/other permissions and executable
+# semantics remain intact in the resulting rootfs archive.
+chmod -R u+rX "${WORK_DIR}/rootfs"
 
 # ── Build rootfs tarball ──────────────────────────────────────────────────────
 echo "==> Building rootfs.tar.xz"
