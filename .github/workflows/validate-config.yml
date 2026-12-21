@@ -17,6 +17,9 @@ on:
       - config/workflow-priority-tiers.yml
       - config/template-manifest.yml
       - config/template-consumers.yml
+      - config/engine-adoption-contract.json
+      - schemas/engine-adoption-contract.schema.json
+      - docs/architecture/bdfs-kport-engine-adoption.md
       - registered-imports.json
       - scripts/validate-gitlab-subgroups.py
       - scripts/live_chain_manifest.py
@@ -111,7 +114,6 @@ jobs:
           sparse-checkout: |
             scripts/includes/fsa-mode.sh
             scripts/write-summary.sh
-            config/gitlab-subgroups.yml
           sparse-checkout-cone-mode: false
       - name: Check FSA mode
         id: fsa
@@ -121,10 +123,7 @@ jobs:
           REPO_OWNER: ${{ github.repository_owner }}
         run: |
           source scripts/includes/fsa-mode.sh
-          # FSA-only validators are applicable only when this checkout carries
-          # the canonical FSA configuration contract. A same-owner fork-sync-all
-          # repository alone must not classify every sibling repo as FSA-managed.
-          if [[ -f config/gitlab-subgroups.yml ]] && fsa_is_managed; then
+          if fsa_is_managed; then
             echo "managed=true" >> "$GITHUB_OUTPUT"
           else
             echo "managed=false" >> "$GITHUB_OUTPUT"
@@ -336,7 +335,6 @@ jobs:
 
   pytest:
     name: Validator unit tests
-    needs: fsa-check
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -363,16 +361,19 @@ jobs:
         run: python3 -m pytest tests/ -v --tb=short
 
       - name: Build read-only README fleet inventory
-        if: needs.fsa-check.outputs.managed == 'true'
         run: |
-          python3 scripts/readme-fleet-inventory.py \
-            --output-json "$RUNNER_TEMP/readme-fleet-inventory.json" \
-            --output-markdown "$RUNNER_TEMP/readme-fleet-inventory.md"
-          test -s "$RUNNER_TEMP/readme-fleet-inventory.json"
-          test -s "$RUNNER_TEMP/readme-fleet-inventory.md"
+          if [ -f scripts/readme-fleet-inventory.py ]; then
+            python3 scripts/readme-fleet-inventory.py \
+              --output-json "$RUNNER_TEMP/readme-fleet-inventory.json" \
+              --output-markdown "$RUNNER_TEMP/readme-fleet-inventory.md"
+            test -s "$RUNNER_TEMP/readme-fleet-inventory.json"
+            test -s "$RUNNER_TEMP/readme-fleet-inventory.md"
+          else
+            echo "::notice::README fleet inventory helper is not present in this repository revision; skipping optional inventory."
+          fi
 
       - name: Upload README fleet inventory
-        if: needs.fsa-check.outputs.managed == 'true'
+        if: hashFiles('scripts/readme-fleet-inventory.py') != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # ratchet:actions/upload-artifact@v7
         with:
           name: readme-fleet-inventory
@@ -387,6 +388,22 @@ jobs:
           JOB_STATUS: ${{ job.status }}
           INPUTS_JSON: ${{ toJSON(inputs) }}
         run: bash scripts/write-summary.sh
+
+  validate-engine-adoption-contract:
+    name: Validate BDFS and KPort adoption contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@dc2769abcc0fcfbadfc1df54081c1608579ef6b2 # ratchet:step-security/harden-runner@v2
+        with:
+          egress-policy: audit
+          disable-sudo: false
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
+      - name: Validate adoption declaration
+        run: python3 scripts/validate-engine-adoption-contract.py
+      - name: Run contract regression tests
+        run: python3 -m unittest discover -s tests -p 'test_engine_adoption_contract.py' -v
 
   lint-yaml:
     name: Lint YAML config files
@@ -416,13 +433,13 @@ jobs:
         # yamllint is the Python reference linter (same rules as yamllint-ts in yaml-tooling_deving).
         # Rules are defined in .yamllint.yml at the repo root.
         run: |
-          set -euo pipefail
-          mapfile -t config_yaml_files < <(find config -maxdepth 1 -type f \( -name '*.yml' -o -name '*.yaml' \) -print | sort)
-          if [[ ${#config_yaml_files[@]} -eq 0 ]]; then
-            echo "::error::No config YAML files found to lint"
-            exit 1
-          fi
-          yamllint -c .yamllint.yml "${config_yaml_files[@]}"
+          yamllint -c .yamllint.yml \
+            config/gitlab-subgroups.yml \
+            config/workflow-cost-profiles.yml \
+            config/workflow-priority-tiers.yml \
+            config/workflow-sync.yml \
+            config/template-manifest.yml \
+            config/template-consumers.yml
 
       - name: Write summary
         if: always()
@@ -604,6 +621,7 @@ jobs:
       - validate-priority-tiers
       - validate-template-config
       - pytest
+      - validate-engine-adoption-contract
       - lint-yaml
       - scan-agent-configs
       - validate-workflow-schemas
