@@ -32,13 +32,21 @@ BDFS is intended to execute that recipe through its ChromiumOS family backend
 after pinning the ChromiumOS manifest, release, kernel/toolchain, board,
 recipe commit and patch set.
 
-This repository already has a ChromiumOS stage3 workflow and wrapper-image
-path. These are integration candidates to reconcile with the dedicated
-stage3 repository. Do not run both as competing authoritative builds or
-treat a wrapper artifact as proof of source-build qualification. The existing
-workflow must be reviewed for source pinning, output contract, artifact
-checksums, release authorization and board coverage before it is adopted by
-the BDFS orchestration path.
+This repository already has a second stage3 implementation under
+`unified-image-server/chromiumos-stage3`, a ChromiumOS build workflow and a
+wrapper-image path. The nested builder selects R146, while the standalone
+`Interested-Deving-1896/chromiumos-stage3` script currently selects R144.
+The wrapper resolves `reven` releases from `sebanc/chromiumos-stage3` and
+non-`reven` releases from `OSPF1896/incus-image-server`; it does not
+currently consume releases from the standalone
+`Interested-Deving-1896/chromiumos-stage3` repository.
+
+Treat the standalone repository as the proposed canonical owned recipe for
+BDFS, but do not silently change the image-server's current release sources.
+First compare board configs, overlays, patches, output contracts, licensing
+and existing release consumers. Then migrate or retire the duplicate in a
+separately reviewed change. Do not run both as competing authoritative builds
+or treat a wrapper artifact as proof of stage3 build qualification.
 
 ## Separation of evidence and authorization
 
