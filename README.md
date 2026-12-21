@@ -38,6 +38,13 @@ The directory structure is as follows:
 Workflows in `.github/workflows` handle tasks such as repository mirroring, image building, ChromiumOS stage3 processing, and CI for the demo server. The `unified-image-server` directory contains the main server logic, while `scripts` includes helper scripts for maintenance and automation.
 <!-- AI:end:architecture -->
 
+## OS build artifact integration
+
+BDFS is the upstream OS build/evidence producer; this repository owns
+Incus-image ingestion, wrapping and simplestreams delivery. The intended
+boundary, including ChromiumOS stage3, is documented in
+[docs/bdfs-artifact-ingestion.md](docs/bdfs-artifact-ingestion.md).
+
 ## Install
 
 <!-- Add installation instructions here. This section is yours — the AI will not modify it. -->
