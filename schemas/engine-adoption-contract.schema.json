@@ -1,0 +1,176 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/incus-image-server/blob/main/schemas/engine-adoption-contract.schema.json",
+  "title": "Incus Image Server external engine adoption contract",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "consumer",
+    "providers",
+    "pipeline_order",
+    "safety"
+  ],
+  "properties": {
+    "contract_version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "consumer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "repository",
+        "role",
+        "ownership",
+        "publication_requires_separate_authorization"
+      ],
+      "properties": {
+        "repository": {
+          "type": "string",
+          "minLength": 1
+        },
+        "role": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ownership": {
+          "const": "consumer"
+        },
+        "publication_requires_separate_authorization": {
+          "const": true
+        }
+      }
+    },
+    "providers": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "repository",
+          "role",
+          "integration_mode",
+          "contract_status",
+          "responsibilities",
+          "required_fields"
+        ],
+        "properties": {
+          "id": {
+            "enum": [
+              "bdfs",
+              "kport",
+              "ies"
+            ]
+          },
+          "repository": {
+            "type": "string",
+            "minLength": 1
+          },
+          "role": {
+            "type": "string",
+            "minLength": 1
+          },
+          "integration_mode": {
+            "type": "string",
+            "minLength": 1
+          },
+          "contract_status": {
+            "enum": [
+              "consumer-mapped-provider-conformance-pending",
+              "authoritative-registry"
+            ]
+          },
+          "registry_path": {
+            "type": "string"
+          },
+          "responsibilities": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          },
+          "required_fields": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          },
+          "prohibited_consumer_actions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "pipeline_order": {
+      "type": "array",
+      "minItems": 6,
+      "items": {
+        "type": "string"
+      }
+    },
+    "safety": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "discovery",
+        "validation",
+        "require_immutable_source_revision",
+        "require_sha256",
+        "require_provenance",
+        "reject_unsafe_archives",
+        "provider_execution_during_intake",
+        "package_script_execution_during_intake",
+        "storage_mutation_during_validation",
+        "import_requires_separate_authorization",
+        "publication_requires_separate_authorization",
+        "mirror_propagation_requires_separate_authorization"
+      ],
+      "properties": {
+        "discovery": {
+          "const": "read-only"
+        },
+        "validation": {
+          "const": "offline-read-only"
+        },
+        "require_immutable_source_revision": {
+          "const": true
+        },
+        "require_sha256": {
+          "const": true
+        },
+        "require_provenance": {
+          "const": true
+        },
+        "reject_unsafe_archives": {
+          "const": true
+        },
+        "provider_execution_during_intake": {
+          "const": false
+        },
+        "package_script_execution_during_intake": {
+          "const": false
+        },
+        "storage_mutation_during_validation": {
+          "const": false
+        },
+        "import_requires_separate_authorization": {
+          "const": true
+        },
+        "publication_requires_separate_authorization": {
+          "const": true
+        },
+        "mirror_propagation_requires_separate_authorization": {
+          "const": true
+        }
+      }
+    }
+  }
+}

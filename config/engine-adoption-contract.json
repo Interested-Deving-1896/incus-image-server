@@ -1,0 +1,125 @@
+{
+  "contract_version": "1.0.0",
+  "consumer": {
+    "repository": "Interested-Deving-1896/incus-image-server",
+    "role": "incus-image-intake-adaptation-metadata-and-distribution",
+    "ownership": "consumer",
+    "publication_requires_separate_authorization": true
+  },
+  "providers": [
+    {
+      "id": "bdfs",
+      "repository": "Interested-Deving-1896/btrfs-dwarfs-framework",
+      "role": "os-build-lifecycle-and-artifact-provenance",
+      "integration_mode": "versioned-artifact-manifest",
+      "contract_status": "consumer-mapped-provider-conformance-pending",
+      "responsibilities": [
+        "os-build-lifecycle",
+        "filesystem-and-workspace-composition",
+        "family-build-backends",
+        "artifact-integrity",
+        "artifact-provenance",
+        "import-export-policy"
+      ],
+      "required_fields": [
+        "source_repository",
+        "source_revision",
+        "build_recipe",
+        "build_id",
+        "os_family",
+        "architecture",
+        "incus_target",
+        "artifact_name",
+        "artifact_format",
+        "artifact_size",
+        "sha256",
+        "built_at",
+        "provenance",
+        "validation_state"
+      ],
+      "prohibited_consumer_actions": [
+        "execute-provider-build",
+        "invoke-import-during-discovery",
+        "invoke-update-during-discovery",
+        "mutate-provider-storage"
+      ]
+    },
+    {
+      "id": "kport",
+      "repository": "Interested-Deving-1896/KPort",
+      "role": "package-definitions-repository-metadata-and-hardware-compatibility",
+      "integration_mode": "resolved-package-set-manifest",
+      "contract_status": "consumer-mapped-provider-conformance-pending",
+      "responsibilities": [
+        "package-definitions",
+        "repository-and-overlay-resolution",
+        "channels",
+        "use-flags",
+        "dependency-metadata",
+        "cpu-gpu-npu-compatibility"
+      ],
+      "required_fields": [
+        "repository",
+        "revision",
+        "package_name",
+        "package_version",
+        "category",
+        "channel",
+        "license",
+        "architecture",
+        "selected_use_flags",
+        "dependencies",
+        "package_digest",
+        "build_output",
+        "provenance"
+      ],
+      "prohibited_consumer_actions": [
+        "execute-pacscript-during-intake",
+        "resolve-from-mutable-branch",
+        "install-packages-during-discovery",
+        "mutate-provider-repository"
+      ]
+    },
+    {
+      "id": "ies",
+      "repository": "Interested-Deving-1896/Incus-Engine-Subsystem",
+      "role": "authoritative-component-registry-and-cross-project-compatibility",
+      "integration_mode": "components-yml-registry",
+      "contract_status": "authoritative-registry",
+      "registry_path": "components.yml",
+      "responsibilities": [
+        "component-identity",
+        "compatibility-contracts",
+        "cross-project-integration-validation"
+      ],
+      "required_fields": [
+        "component_id",
+        "repository",
+        "platform",
+        "role"
+      ]
+    }
+  ],
+  "pipeline_order": [
+    "kport-package-set-resolution",
+    "bdfs-os-build-and-artifact-production",
+    "ies-component-and-target-compatibility",
+    "incus-image-server-read-only-intake-and-adaptation",
+    "explicit-publication-authorization",
+    "incus-image-consumption"
+  ],
+  "safety": {
+    "discovery": "read-only",
+    "validation": "offline-read-only",
+    "require_immutable_source_revision": true,
+    "require_sha256": true,
+    "require_provenance": true,
+    "reject_unsafe_archives": true,
+    "provider_execution_during_intake": false,
+    "package_script_execution_during_intake": false,
+    "storage_mutation_during_validation": false,
+    "import_requires_separate_authorization": true,
+    "publication_requires_separate_authorization": true,
+    "mirror_propagation_requires_separate_authorization": true
+  }
+}

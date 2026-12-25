@@ -1,0 +1,45 @@
+name: Validate Engine Adoption Contract
+
+on:
+  pull_request:
+    paths:
+      - config/engine-adoption-contract.json
+      - schemas/engine-adoption-contract.schema.json
+      - scripts/validate-engine-adoption-contract.py
+      - tests/test_engine_adoption_contract.py
+      - docs/architecture/bdfs-kport-engine-adoption.md
+      - .github/workflows/validate-engine-adoption-contract.yml
+  push:
+    branches: [main]
+    paths:
+      - config/engine-adoption-contract.json
+      - schemas/engine-adoption-contract.schema.json
+      - scripts/validate-engine-adoption-contract.py
+      - tests/test_engine_adoption_contract.py
+      - docs/architecture/bdfs-kport-engine-adoption.md
+      - .github/workflows/validate-engine-adoption-contract.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: engine-adoption-contract-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Offline contract and regression tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@dc2769abcc0fcfbadfc1df54081c1608579ef6b2 # ratchet:step-security/harden-runner@v2
+        with:
+          egress-policy: audit
+          disable-sudo: false
+      - name: Checkout
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
+      - name: Validate adoption declaration
+        run: python3 scripts/validate-engine-adoption-contract.py
+      - name: Run contract regression tests
+        run: python3 -m unittest discover -s tests -p 'test_engine_adoption_contract.py' -v

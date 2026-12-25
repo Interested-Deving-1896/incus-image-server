@@ -17,6 +17,9 @@ on:
       - config/workflow-priority-tiers.yml
       - config/template-manifest.yml
       - config/template-consumers.yml
+      - config/engine-adoption-contract.json
+      - schemas/engine-adoption-contract.schema.json
+      - docs/architecture/bdfs-kport-engine-adoption.md
       - registered-imports.json
       - scripts/validate-gitlab-subgroups.py
       - scripts/live_chain_manifest.py
@@ -53,6 +56,9 @@ on:
       - config/workflow-quota-costs.yml
       - config/template-manifest.yml
       - config/template-consumers.yml
+      - config/engine-adoption-contract.json
+      - schemas/engine-adoption-contract.schema.json
+      - docs/architecture/bdfs-kport-engine-adoption.md
       - registered-imports.json
       - scripts/validate-gitlab-subgroups.py
       - scripts/live_chain_manifest.py
@@ -388,6 +394,22 @@ jobs:
           INPUTS_JSON: ${{ toJSON(inputs) }}
         run: bash scripts/write-summary.sh
 
+  validate-engine-adoption-contract:
+    name: Validate BDFS and KPort adoption contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@dc2769abcc0fcfbadfc1df54081c1608579ef6b2 # ratchet:step-security/harden-runner@v2
+        with:
+          egress-policy: audit
+          disable-sudo: false
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
+      - name: Validate adoption declaration
+        run: python3 scripts/validate-engine-adoption-contract.py
+      - name: Run contract regression tests
+        run: python3 -m unittest discover -s tests -p 'test_engine_adoption_contract.py' -v
+
   lint-yaml:
     name: Lint YAML config files
     runs-on: ubuntu-latest
@@ -604,6 +626,7 @@ jobs:
       - validate-priority-tiers
       - validate-template-config
       - pytest
+      - validate-engine-adoption-contract
       - lint-yaml
       - scan-agent-configs
       - validate-workflow-schemas
