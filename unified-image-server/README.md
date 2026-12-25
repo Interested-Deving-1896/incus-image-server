@@ -31,9 +31,15 @@ Distrobuilder YAML manifests and wrapper scripts covering:
 - Talos Linux (VM only, via wrapper script)
 
 ### chromiumos-stage3/
-Parameterized ChromiumOS stage3 builder derived from sebanc/chromiumos-stage3.
-Supports amd64 (`reven` board) and arm64 (generic + hardware-specific boards
+Parameterized ChromiumOS stage3 builder integrated from the canonical
+[Interested-Deving-1896/chromiumos-stage3](https://github.com/Interested-Deving-1896/chromiumos-stage3)
+fork of sebanc/chromiumos-stage3. The Incus integration retains its multi-board
+extensions for amd64 (`reven`) and arm64 (generic + hardware-specific boards
 from openFyde). Board configurations are in `boards/`.
+
+The Incus image wrapper resolves its amd64 `reven` release artifact from the
+Interested-Deving-1896 fork by default. The fork must publish compatible
+board-specific `.tar.xz` release assets before that download path can succeed.
 
 ### penguins-eggs/
 ChromiumOS family backend for penguins-eggs live-ISO remastering tool.
@@ -48,6 +54,6 @@ and browser flavour selection.
 | server upload | Hye-Ararat/Image-Server |
 | manifests/ubuntu.yml | f-bn/incus-images |
 | manifests/gentoo/ | liangyongxiang/my-gentoo-incus-scripts |
-| chromiumos-stage3 (amd64) | sebanc/chromiumos-stage3 |
-| chromiumos-stage3 (arm64) | openFyde overlays |
+| chromiumos-stage3 | [Interested-Deving-1896/chromiumos-stage3](https://github.com/Interested-Deving-1896/chromiumos-stage3) (fork of sebanc/chromiumos-stage3) |
+| chromiumos-stage3 arm64 board overlays | openFyde |
 | penguins-eggs distro matrix | openos-project/penguins-eggs |
