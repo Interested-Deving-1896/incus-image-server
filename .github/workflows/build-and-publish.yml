@@ -19,6 +19,11 @@ on:
         description: 'Target architecture (amd64 or arm64)'
         required: false
         default: 'amd64'
+      publish_release:
+        description: 'Explicitly authorize publishing a GitHub Release after all image builds succeed.'
+        required: false
+        type: boolean
+        default: false
 
 jobs:
   # ── 1. Determine which manifests to build ──────────────────────────────────
@@ -179,7 +184,9 @@ jobs:
   publish:
     needs: [build, build-wrappers]
     runs-on: ubuntu-latest
-    if: ${{ always() && (needs.build.result == 'success' || needs.build-wrappers.result == 'success') }}
+    # Pushes and scheduled builds are build-only. Release publication is opt-in
+    # on a manual dispatch and requires every build job to succeed.
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_release == true && needs.build.result == 'success' && needs.build-wrappers.result == 'success' }}
     permissions:
       contents: write
 
