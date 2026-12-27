@@ -37,25 +37,31 @@ jobs:
             ARCH="${{ github.event.inputs.arch || 'amd64' }}"
             echo "include=[{\"distro\":\"${DISTRO}\",\"arch\":\"${ARCH}\"}]" >> "$GITHUB_OUTPUT"
           else
-            # Build all standard Distrobuilder manifests for amd64 + arm64
-            echo 'include=[
-              {"distro":"ubuntu",      "arch":"amd64"},
-              {"distro":"ubuntu",      "arch":"arm64"},
-              {"distro":"debian",      "arch":"amd64"},
-              {"distro":"debian",      "arch":"arm64"},
-              {"distro":"alpine",      "arch":"amd64"},
-              {"distro":"alpine",      "arch":"arm64"},
-              {"distro":"archlinux",   "arch":"amd64"},
-              {"distro":"fedora",      "arch":"amd64"},
-              {"distro":"fedora",      "arch":"arm64"},
-              {"distro":"almalinux",   "arch":"amd64"},
-              {"distro":"almalinux",   "arch":"arm64"},
-              {"distro":"rockylinux",  "arch":"amd64"},
-              {"distro":"rockylinux",  "arch":"arm64"},
-              {"distro":"opensuse",    "arch":"amd64"},
-              {"distro":"gentoo-ctr-openrc",  "arch":"amd64"},
-              {"distro":"gentoo-ctr-systemd", "arch":"amd64"}
-            ]' | jq -c . | tee -a "$GITHUB_OUTPUT"
+            # Build all standard Distrobuilder manifests for amd64 + arm64.
+            # Keep the JSON array on one logical input line for jq; the previous
+            # multiline echo prefixed it with "include=" and produced invalid JSON.
+            MATRIX_JSON=$(cat <<'JSON'
+          [
+            {"distro":"ubuntu","arch":"amd64"},
+            {"distro":"ubuntu","arch":"arm64"},
+            {"distro":"debian","arch":"amd64"},
+            {"distro":"debian","arch":"arm64"},
+            {"distro":"alpine","arch":"amd64"},
+            {"distro":"alpine","arch":"arm64"},
+            {"distro":"archlinux","arch":"amd64"},
+            {"distro":"fedora","arch":"amd64"},
+            {"distro":"fedora","arch":"arm64"},
+            {"distro":"almalinux","arch":"amd64"},
+            {"distro":"almalinux","arch":"arm64"},
+            {"distro":"rockylinux","arch":"amd64"},
+            {"distro":"rockylinux","arch":"arm64"},
+            {"distro":"opensuse","arch":"amd64"},
+            {"distro":"gentoo-ctr-openrc","arch":"amd64"},
+            {"distro":"gentoo-ctr-systemd","arch":"amd64"}
+          ]
+          JSON
+          )
+            echo "include=$(printf '%s' "$MATRIX_JSON" | jq -c .)" >> "$GITHUB_OUTPUT"
           fi
 
   # ── 2. Build images with Distrobuilder ────────────────────────────────────
@@ -98,12 +104,8 @@ jobs:
       - name: Build image
         run: |
           mkdir -p /tmp/image-output
-          LOOP_DEVICE=$(sudo losetup -f)  # Find a free loop device
-          if [ -z "$LOOP_DEVICE" ]; then
-            echo "No free loop device available."
-            exit 1
-          fi
-          sudo losetup "$LOOP_DEVICE" /tmp/tmp.NV625gXnsv/metal.raw  # Set up loop device
+          # Distrobuilder manages its own image/loop-device lifecycle.
+          # Do not attach an unrelated, hard-coded temporary disk here.
           sudo distrobuilder build-incus "${{ steps.manifest.outputs.path }}" \
             -o image.architecture=${{ matrix.arch }} \
             --type unified \
