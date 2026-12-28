@@ -162,7 +162,7 @@ jobs:
           mkdir -p /tmp/image-output
           if [ -n "${{ matrix.board }}" ]; then
             # ChromiumOS wrapper: board determines arch
-            bash unified-image-server/manifests/bin/${{ matrix.script }} \\
+            bash unified-image-server/manifests/bin/${{ matrix.script }} \
               --board ${{ matrix.board }} \\
               --output /tmp/image-output
           else
