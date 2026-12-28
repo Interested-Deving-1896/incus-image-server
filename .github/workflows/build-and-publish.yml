@@ -151,22 +151,27 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
+      - name: Install qemu-img for Talos VM conversion
+        if: matrix.script == 'build-talos-image.sh'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends qemu-utils xz-utils
+
       - name: Build ${{ matrix.script }} (${{ matrix.board || matrix.arch }})
         run: |
           mkdir -p /tmp/image-output
           if [ -n "${{ matrix.board }}" ]; then
             # ChromiumOS wrapper: board determines arch
-            bash unified-image-server/manifests/bin/${{ matrix.script }} \
-              --board ${{ matrix.board }} \
+            bash unified-image-server/manifests/bin/${{ matrix.script }} \\
+              --board ${{ matrix.board }} \\
               --output /tmp/image-output
           else
             # Talos wrapper: arch is explicit
-            bash unified-image-server/manifests/bin/${{ matrix.script }} \
-              --arch ${{ matrix.arch }} \
+            bash unified-image-server/manifests/bin/${{ matrix.script }} \\
+              --arch ${{ matrix.arch }} \\
               --output /tmp/image-output
           fi
         timeout-minutes: 30
-
       - name: Upload build artifact
         uses: actions/upload-artifact@v7
         with:
@@ -224,9 +229,11 @@ jobs:
 
             rootfs="$(find "$artifact_dir" -name 'rootfs.tar.xz' | head -1)"
             metadata="$(find "$artifact_dir" -name 'metadata.tar.xz' | head -1)"
+            disk="$(find "$artifact_dir" -name 'disk.qcow2' | head -1)"
 
             [ -n "$rootfs"   ] && cp "$rootfs"   "/tmp/release-files/${prefix}-rootfs.tar.xz"
             [ -n "$metadata" ] && cp "$metadata" "/tmp/release-files/${prefix}-metadata.tar.xz"
+            [ -n "$disk"     ] && cp "$disk"     "/tmp/release-files/${prefix}-disk.qcow2"
           done
 
           echo "Release files:"
@@ -240,8 +247,8 @@ jobs:
           body: |
             Automated image build — ${{ steps.tag.outputs.tag }}
 
-            Includes rootfs + metadata tarballs for all distros.
-            Import into Incus: `incus image import <distro>-<arch>-rootfs.tar.xz <distro>-<arch>-metadata.tar.xz`
+            Includes container rootfs archives and VM qcow2 disks with Incus metadata.
+            Import container images with their rootfs + metadata pair; import VM images with their qcow2 disk + metadata pair.
           files: /tmp/release-files/*
           fail_on_unmatched_files: false
         env:
