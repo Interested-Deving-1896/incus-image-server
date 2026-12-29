@@ -35,12 +35,22 @@ jobs:
       - uses: actions/checkout@v6
 
       - id: set
+        env:
+          INPUT_DISTRO: ${{ inputs.distro }}
+          INPUT_ARCH: ${{ inputs.arch }}
         run: |
-          if [ -n "${{ github.event.inputs.distro }}" ]; then
-            # Single distro requested via manual dispatch
-            DISTRO="${{ github.event.inputs.distro }}"
-            ARCH="${{ github.event.inputs.arch || 'amd64' }}"
-            echo "include=[{\"distro\":\"${DISTRO}\",\"arch\":\"${ARCH}\"}]" >> "$GITHUB_OUTPUT"
+          if [[ -n "${INPUT_DISTRO}" ]]; then
+            # Validate dispatch inputs before they influence matrix or paths.
+            case "${INPUT_DISTRO}" in
+              ubuntu|debian|alpine|archlinux|fedora|almalinux|rockylinux|opensuse|gentoo-ctr-openrc|gentoo-ctr-systemd) ;;
+              *) echo "Unsupported distro: ${INPUT_DISTRO}" >&2; exit 1 ;;
+            esac
+            ARCH="${INPUT_ARCH:-amd64}"
+            case "${ARCH}" in
+              amd64|arm64) ;;
+              *) echo "Unsupported architecture: ${ARCH}" >&2; exit 1 ;;
+            esac
+            MATRIX_JSON="$(jq -cn --arg distro "$INPUT_DISTRO" --arg arch "$ARCH" '[{distro:$distro,arch:$arch}]')"
           else
             # Build all standard Distrobuilder manifests for amd64 + arm64.
             # Keep the JSON array on one logical input line for jq; the previous
@@ -66,8 +76,8 @@ jobs:
           ]
           JSON
           )
-            echo "include=$(printf '%s' "$MATRIX_JSON" | jq -c .)" >> "$GITHUB_OUTPUT"
           fi
+          echo "include=$(printf '%s' "$MATRIX_JSON" | jq -c .)" >> "$GITHUB_OUTPUT"
 
   # ── 2. Build images with Distrobuilder ────────────────────────────────────
   build:
