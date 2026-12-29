@@ -1,0 +1,53 @@
+name: Validate Distrobuilder v3 Install
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/build-and-publish.yml'
+      - '.github/workflows/validate-distrobuilder-v3.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validate-distrobuilder-v3-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  install:
+    name: Install maintained Distrobuilder v3 and verify CLI
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version: '1.26.7'
+          check-latest: true
+
+      - name: Install native build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends pkg-config libgpgme-dev libbtrfs-dev
+
+      - name: Install Distrobuilder v3
+        env:
+          GOTOOLCHAIN: auto
+        run: |
+          go install github.com/lxc/distrobuilder/v3/distrobuilder@latest
+          "$HOME/go/bin/distrobuilder" --version
+          "$HOME/go/bin/distrobuilder" build-incus --help
+
+      - name: Record verified toolchain
+        run: |
+          {
+            echo "### Distrobuilder v3 install verification"
+            echo "- Go: $(go version)"
+            echo "- Distrobuilder: $("$HOME/go/bin/distrobuilder" --version)"
+            echo "- Incus build command: help invocation succeeded"
+            echo "- Scope: installation and CLI smoke test only; no image build or publication."
+          } >> "$GITHUB_STEP_SUMMARY"
