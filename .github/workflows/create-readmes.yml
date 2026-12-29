@@ -34,9 +34,7 @@ concurrency:
   cancel-in-progress: false  # Never cancel mid-creation
 
 permissions:
-  contents: 
-    read: true
-    write: true
+  contents: write
 
 jobs:
   create:
