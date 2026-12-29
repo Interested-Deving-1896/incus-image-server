@@ -180,6 +180,8 @@ jobs:
               --arch ${{ matrix.arch }} \
               --output /tmp/image-output
           fi
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         timeout-minutes: 30
       - name: Upload build artifact
         uses: actions/upload-artifact@v7
