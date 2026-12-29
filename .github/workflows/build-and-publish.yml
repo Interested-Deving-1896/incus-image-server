@@ -95,7 +95,8 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends \
-            debootstrap squashfs-tools gpg curl xz-utils
+            debootstrap squashfs-tools gpg curl xz-utils pkg-config \
+            libgpgme-dev libbtrfs-dev
           go install github.com/lxc/distrobuilder/distrobuilder@latest
           echo "$HOME/go/bin" >> "$GITHUB_PATH"
 
