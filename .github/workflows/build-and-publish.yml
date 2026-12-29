@@ -151,8 +151,7 @@ jobs:
           #   built by chromiumos-stage3/.github/workflows/build.yml).
           - script: build-chromiumos-image.sh
             board: reven
-          - script: build-chromiumos-image.sh
-            board: arm64-generic
+          # arm64-generic remains disabled until chromiumos-stage3 produces and verifies it.
           - script: build-talos-image.sh
             arch: amd64
           - script: build-talos-image.sh
