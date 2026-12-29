@@ -147,8 +147,7 @@ jobs:
         include:
           # ChromiumOS: arch is derived from board inside the script.
           # reven = amd64 (tarball from sebanc/chromiumos-stage3 releases).
-          # arm64-generic = arm64 (tarball from this project's releases,
-          #   built by chromiumos-stage3/.github/workflows/build.yml).
+          # arm64-generic is intentionally disabled until the producer is verified.
           - script: build-chromiumos-image.sh
             board: reven
           # arm64-generic remains disabled until chromiumos-stage3 produces and verifies it.
@@ -176,7 +175,7 @@ jobs:
               --output /tmp/image-output
           else
             # Talos wrapper: arch is explicit
-            bash unified-image-server/manifests/bin/${{ matrix.script }} \\
+            bash unified-image-server/manifests/bin/${{ matrix.script }} \
               --arch ${{ matrix.arch }} \
               --output /tmp/image-output
           fi
