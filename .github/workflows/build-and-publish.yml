@@ -97,7 +97,10 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             debootstrap squashfs-tools gpg curl xz-utils pkg-config \
             libgpgme-dev libbtrfs-dev
-          go install github.com/lxc/distrobuilder/distrobuilder@latest
+          # Use the maintained v3 module; the legacy unversioned module pins
+          # filepath-securejoin v0.6.1, which is incompatible with its selected
+          # go.podman.io/storage v1.62.0 dependency (missing OpenInRoot/Reopen).
+          GOTOOLCHAIN=auto go install github.com/lxc/distrobuilder/v3/distrobuilder@latest
           echo "$HOME/go/bin" >> "$GITHUB_PATH"
 
       - name: Set up QEMU (arm64 builds on amd64 runners)
