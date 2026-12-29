@@ -73,7 +73,11 @@ _resolve_tarball_from_github() {
   # Do not rely on /releases/latest: another newer release may omit this
   # board's artifact (for example, a generic gzip-only release). Scan the
   # newest published releases and choose the newest compatible .tar.xz asset.
-  curl -fsSL "https://api.github.com/repos/${repo}/releases?per_page=100" \
+  local -a curl_args=(-fsSL -H "Accept: application/vnd.github+json")
+  if [[ -n "${GITHUB_TOKEN:-}" ]]; then
+    curl_args+=(-H "Authorization: Bearer ${GITHUB_TOKEN}")
+  fi
+  curl "${curl_args[@]}" "https://api.github.com/repos/${repo}/releases?per_page=100" \
     | python3 -c "
 import json, sys
 releases = json.load(sys.stdin)
