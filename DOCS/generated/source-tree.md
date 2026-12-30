@@ -1,6 +1,6 @@
 # Source Tree
 
-> Auto-generated 2026-12-29 by `scripts/generate-book-pages.py`
+> Auto-generated 2026-12-30 by `scripts/generate-book-pages.py`
 
 Complete directory and file index of the fork-sync-all source hierarchy.
 Click any path to view it on GitHub.
@@ -149,6 +149,7 @@ Click any path to view it on GitHub.
 
 | File | Description |
 |---|---|
+| [`glossary.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/generated/glossary.md) |  |
 | [`origins.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/generated/origins.md) |  |
 | [`source-tree.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/generated/source-tree.md) |  |
 | [`workflow-reference.md`](https://github.com/Interested-Deving-1896/fork-sync-all/blob/main/DOCS/generated/workflow-reference.md) |  |
