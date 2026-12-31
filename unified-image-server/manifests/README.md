@@ -37,8 +37,11 @@ Distrobuilder.
 ### Distrobuilder manifests
 
 ```bash
-# Install distrobuilder
-go install github.com/lxc/distrobuilder/distrobuilder@latest
+# Install the maintained Distrobuilder v3 module.
+# On Debian/Ubuntu build hosts, install the native dependencies first:
+sudo apt-get update
+sudo apt-get install -y --no-install-recommends pkg-config libgpgme-dev libbtrfs-dev
+GOTOOLCHAIN=auto go install github.com/lxc/distrobuilder/v3/distrobuilder@latest
 
 # Build a container image
 sudo distrobuilder build-incus ubuntu.yml --type unified
