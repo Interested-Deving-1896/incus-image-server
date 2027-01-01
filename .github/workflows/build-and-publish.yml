@@ -125,7 +125,8 @@ jobs:
           mkdir -p /tmp/image-output
           # Distrobuilder manages its own image/loop-device lifecycle.
           # Do not attach an unrelated, hard-coded temporary disk here.
-          sudo distrobuilder build-incus "${{ steps.manifest.outputs.path }}" \
+          # sudo resets PATH on hosted runners; invoke the installed binary by absolute path.
+          sudo "$HOME/go/bin/distrobuilder" build-incus "${{ steps.manifest.outputs.path }}" \
             -o image.architecture=${{ matrix.arch }} \
             --type unified \
             /tmp/image-output
