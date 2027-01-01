@@ -629,6 +629,10 @@ jobs:
           go install github.com/lxc/distrobuilder/v3/distrobuilder@latest
           "$HOME/go/bin/distrobuilder" --version
           "$HOME/go/bin/distrobuilder" build-incus --help
+          # Match the production workflow's invocation: sudo must resolve the
+          # binary by its absolute path rather than relying on sudo's restricted PATH.
+          sudo "$HOME/go/bin/distrobuilder" --version
+          sudo "$HOME/go/bin/distrobuilder" build-incus --help
 
   # ── Required status check gate ────────────────────────────────────────────
   # Set THIS job as the required status check in branch protection — not the
